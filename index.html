@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Painel Raios X Móvel</title>
+  <style>
+    :root {
+      --cor-primaria: #00e676;
+      --cor-secundaria: #40c4ff;
+      --cor-alerta: #ff5252;
+      --cor-texto: #f5f5f5;
+      --cor-fundo: #121212;
+      --cor-painel: #1e1e1e;
+      --cor-campo: #0a0a0a;
+      --cor-desligado: #424242;
+      --cor-borda: #333;
+      --sombra-padrao: 0 4px 12px rgba(0, 0, 0, 0.25);
+    }
+    
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      transition: background-color 0.2s, transform 0.1s;
+    }
+    
+    body {
+      font-family: 'Segoe UI', Roboto, Oxygen-Sans, Ubuntu, Cantarell, sans-serif;
+      text-align: center;
+      background-color: var(--cor-fundo);
+      color: var(--cor-texto);
+      margin: 0;
+      padding: 15px;
+      touch-action: manipulation;
+      overflow-x: hidden;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    
+    h1 {
+      margin: 15px 0 25px;
+      color: var(--cor-primaria);
+      font-size: clamp(1.5rem, 6vw, 2rem);
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+      letter-spacing: 0.5px;
+    }
+    
+    h3 {
+      margin: 0 0 12px;
+      font-weight: 500;
+      color: #bdbdbd;
+      font-size: 1.1rem;
+    }
+    
+    .container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 100%;
+      max-width: 500px;
+      margin: 0 auto;
+      padding: 10px;
+    }
+    
+    .painel {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 20px;
+      width: 100%;
+    }
+    
+    @media (min-width: 500px) {
+      .painel {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+    
+    .campo-container {
+      background: linear-gradient(145deg, #5a5a5a, #4e4e4e);
+      border: 1px solid #6a6a6a;
+      padding: 20px 15px;
+      border-radius: 14px;
+      box-shadow: 
+        o 4px 12px rgba(0, 0, 0, 0.3),
+        insert 0 1px 1px rgba(255, 255, 255, 0.1);
+      padding-bottom: 20px;
+      position: relative;
+      overflow hidden;
+    }
+    
+    /* Efeito de textura metálica (opcional) */
+    .campo-container::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: linear-gradient(
+        135deg,
+        rgba(255, 255, 255, 0.05) 0%,
+        rgba(255, 255, 255, 0) 20%,
+        rgba(255, 255, 255, 0) 80%,
+        rgba(255, 255, 255, 0.05) 100%
+      );
+      pointer-events: none;
+    }
+    .campo {
+      background-color: var(--cor-campo);
+      color: #76ff03;
+      font-size: clamp(1.8rem, 8vw, 2.5rem);
+      padding: 12px;
+      border-radius: 10px;
+      margin: 12px 0;
+      text-align: center;
+      font-family: 'Courier New', monospace;
+      border: 2px solid #2a2a2a;
+      height: 80px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.5);
+      letter-spacing: 1px;
+    }
+    
+    .campo.desligado {
+      color: var(--cor-desligado);
+      text-shadow: none;
+    }
+    
+    .campo-resultado {
+      background: linear-gradient(145deg, #1a1a1a, #151515);
+      color: #ffd600;
+      font-size: clamp(1.3rem, 5vw, 1.6rem);
+      padding: 12px;
+      border-radius: 10px;
+      margin: 0 0 20px;
+      font-family: 'Courier New', monospace;
+      border: 1px solid #333;
+      box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.5);
+      font-weight: bold;
+    }
+    
+    .botoes-ajuste {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      margin: 8px 0 15px;
+    }
+    
+    button {
+      font-size: clamp(1rem, 4vw, 1.2rem);
+      padding: 14px 22px;
+      margin: 6px;
+      border: none;
+      border-radius: 10px;
+      background: linear-gradient(145deg, #2e2e2e, #252525);
+      color: white;
+      cursor: pointer;
+      transition: all 0.2s;
+      user-select: none;
+      min-width: 70px;
+      min-height: 55px;
+      box-shadow: var(--sombra-padrao);
+      position: relative;
+      overflow: hidden;
+    }
+    
+    button:not(:disabled):active {
+      transform: scale(0.96);
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+    }
+    
+    button:not(:disabled):hover {
+      filter: brightness(1.1);
+    }
+    
+    button:disabled {
+      background: #252525;
+      color: #616161;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+    
+    .power-btn {
+      background: linear-gradient(145deg, #f44336, #d32f2f);
+      margin: 20px 0 10px;
+      font-weight: bold;
+      width: 100%;
+      max-width: 220px;
+      padding: 16px;
+    }
+    
+    .power-btn.on {
+      background: linear-gradient(145deg, #00c853, #00e676);
+    }
+    
+    .power-btn:not(:disabled):hover {
+      box-shadow: 0 4px 16px rgba(244, 67, 54, 0.4);
+    }
+    
+    .power-btn.on:not(:disabled):hover {
+      box-shadow: 0 4px 16px rgba(0, 200, 83, 0.4);
+    }
+    
+    .reset-btn {
+      background: linear-gradient(145deg, #ff9800, #f57c00);
+      margin: 10px 0;
+      width: 100%;
+      max-width: 220px;
+      padding: 16px;
+    }
+    
+    .reset-btn:not(:disabled):hover {
+      box-shadow: 0 4px 16px rgba(255, 152, 0, 0.4);
+    }
+    
+    .preparar-btn {
+      background: linear-gradient(145deg, #2196F3, #1976D2);
+      margin: 15px 0 0;
+      width: 100%;
+      padding: 16px;
+      font-weight: bold;
+    }
+    
+    .preparar-btn.preparado {
+      background: linear-gradient(145deg, #00c853, #00e676);
+    }
+    
+    .preparar-btn:not(:disabled):hover {
+      box-shadow: 0 4px 16px rgba(33, 150, 243, 0.4);
+    }
+    
+    .preparar-btn.preparado:not(:disabled):hover {
+      box-shadow: 0 4px 16px rgba(0, 200, 83, 0.4);
+    }
+    
+    .emitir-btn {
+      background: linear-gradient(145deg, #ff5252, #d32f2f);
+      width: 70px;
+      height: 70px;
+      border-radius: 50%;
+      font-size: 2rem;
+      margin: 10px auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 4px solid #ff8a80;
+      box-shadow: 0 0 20px rgba(255, 82, 82, 0.6);
+      position: relative;
+    }
+    
+    .emitir-btn:not(:disabled):hover {
+      box-shadow: 0 0 25px rgba(255, 82, 82, 0.8);
+    }
+    
+    .emitir-btn.pulsing {
+      animation: pulse 0.5s infinite;
+      background: linear-gradient(145deg, #ff1744, #d50000);
+    }
+    
+    @keyframes pulse {
+      0% { 
+        transform: scale(1);
+        box-shadow: 0 0 15px #ff1744; 
+      }
+      50% { 
+        transform: scale(1.05);
+        box-shadow: 0 0 30px #ff8a80; 
+      }
+      100% { 
+        transform: scale(1);
+        box-shadow: 0 0 15px #ff1744; 
+      }
+    }
+    
+    .status-led {
+      display: inline-block;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background-color: var(--cor-alerta);
+      margin-left: 10px;
+      vertical-align: middle;
+      box-shadow: 0 0 10px rgba(255, 82, 82, 0.8);
+    }
+    
+    .status-led.on {
+      background-color: #00e676;
+      box-shadow: 0 0 12px rgba(0, 230, 118, 0.8);
+    }
+    
+    .contador {
+      font-size: clamp(1.2rem, 5vw, 1.5rem);
+      margin: 4px 0;
+      color: #ffd600;
+      font-weight: bold;
+      min-height: 24px;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+    }
+    
+    .contador-preparacao {
+      color: var(--cor-secundaria);
+      font-size: 0.9rem;
+      margin: 4px 0;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+    }
+    
+    .contador-disparo {
+      color: var(--cor-alerta);
+      font-size: 0.9rem;
+      margin: 4px 0;
+      font-weight: bold;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+    }
+
+    .grupo-botoes-emissao {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-top: 15px;
+      width: 100%;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Painel Raios X <span class="status-led" id="statusLed"></span></h1>
+    
+    <div class="painel">
+      <div class="campo-container">
+        <h3>Tensão (kV)</h3>
+        <div class="campo desligado" id="valor0">---</div>
+        <div class="botoes-ajuste">
+          <button onclick="alterar(0, -1)" disabled id="btnDown0">▼</button>
+          <button onclick="alterar(0, 1)" disabled id="btnUp0">▲</button>
+        </div>
+        
+        <button class="preparar-btn" id="prepararBtn" onclick="prepararEquipamento()" disabled>PREPARAR</button>
+        
+        <!-- Botão de emissão e contadores movidos para cá -->
+        <div class="grupo-botoes-emissao">
+          <button class="emitir-btn" id="emitirBtn" onclick="emitirRaiosX()" disabled>☢</button>
+          <div id="contador" class="contador"></div>
+          <div id="contadorPreparacao" class="contador-preparacao"></div>
+          <div id="contadorDisparo" class="contador-disparo"></div>
+        </div>
+      </div>
+      
+      <div class="campo-container">
+        <div class="campo-resultado" id="resultado">---</div>
+        
+        <h3>Corrente (mA)</h3>
+        <div class="campo desligado" id="valor1">---</div>
+        <div class="botoes-ajuste">
+          <button onclick="alterar(1, -1)" disabled id="btnDown1">▼</button>
+          <button onclick="alterar(1, 1)" disabled id="btnUp1">▲</button>
+        </div>
+        
+        <h3>Tempo (ms)</h3>
+        <div class="campo desligado" id="valor2">---</div>
+        <div class="botoes-ajuste">
+          <button onclick="alterar(2, -1)" disabled id="btnDown2">▼</button>
+          <button onclick="alterar(2, 1)" disabled id="btnUp2">▲</button>
+        </div>
+      </div>
+    </div>
+    
+    <button class="power-btn" id="powerBtn" onclick="togglePower()">LIGAR</button>
+    <button class="reset-btn" onclick="resetValues()" disabled id="resetBtn">RESETAR VALORES</button>
+  </div>
+
+  
+  <script>
+    // Valores iniciais
+    let valores = [60, 200, 100];
+    let isPoweredOn = false;
+    let isPreparado = false;
+    let isEmissaoAtiva = false;
+    let audioPreparacao, audioDisparo;
+    let timeoutPreparacao = null;
+    let tempoRestantePreparacao = 15;
+    let tempoRestanteDisparo = 0;
+    let intervaloDisparo = null;
+    let audioLiberado = false;
+
+    // Limites e valores fixos
+    const limites = [
+      { min: 40, max: 120 }, // kV
+      null, // mA
+      null  // ms
+    ];
+
+    const valoresFixos = {
+      1: [50, 80, 100, 125, 160, 200, 250, 320, 400, 500], // mA
+      2: [20, 50, 80, 100, 160, 200, 250, 300, 350, 400, 450, 500, 600, 800, 1000] // ms
+    };
+
+    // Inicialização dos áudios
+    function inicializarAudios() {
+      audioPreparacao = new Audio();
+      audioPreparacao.src = 'fan.mp3';
+      audioPreparacao.loop = true;
+      audioPreparacao.volume = 0.5;
+      
+      audioDisparo = new Audio();
+      audioDisparo.src = 'beep.mp3';
+      audioDisparo.volume = 0.7;
+      
+      // Evento para liberar áudio no mobile
+      document.addEventListener('click', liberarAudio, { once: true });
+      document.addEventListener('touchstart', liberarAudio, { once: true });
+    }
+
+    function liberarAudio() {
+      if (!audioLiberado) {
+        audioLiberado = true;
+        // Técnica para mobile: toca e pausa rapidamente
+        audioDisparo.play().then(() => {
+          audioDisparo.pause();
+          audioDisparo.currentTime = 0;
+        }).catch(e => console.log(e));
+      }
+    }
+
+    // Controle de áudio
+    function playPreparacao() {
+      if (!audioLiberado) return;
+      try {
+        audioPreparacao.currentTime = 0;
+        audioPreparacao.play().catch(e => console.log(e));
+      } catch(e) {
+        console.log("Erro no áudio de preparação:", e);
+      }
+    }
+
+    function stopPreparacao() {
+      if (audioPreparacao) {
+        audioPreparacao.pause();
+        audioPreparacao.currentTime = 0;
+      }
+    }
+
+    function playDisparo() {
+      if (!audioLiberado) return;
+      try {
+        audioDisparo.currentTime = 0;
+        audioDisparo.play().catch(e => console.log(e));
+      } catch(e) {
+        console.log("Erro no áudio de disparo:", e);
+      }
+    }
+
+    function stopDisparo() {
+      if (audioDisparo) {
+        audioDisparo.pause();
+        audioDisparo.currentTime = 0;
+      }
+    }
+
+    // Funções de controle
+    function togglePower() {
+      if (isEmissaoAtiva) return;
+      
+      isPoweredOn = !isPoweredOn;
+      isPreparado = false;
+      
+      const powerBtn = document.getElementById("powerBtn");
+      const statusLed = document.getElementById("statusLed");
+      
+      if (isPoweredOn) {
+        powerBtn.textContent = "DESLIGAR";
+        powerBtn.classList.add("on");
+        statusLed.classList.add("on");
+        if (!audioPreparacao) inicializarAudios();
+      } else {
+        powerBtn.textContent = "LIGAR";
+        powerBtn.classList.remove("on");
+        statusLed.classList.remove("on");
+        stopPreparacao();
+        stopDisparo();
+        clearInterval(timeoutPreparacao);
+      }
+      
+      atualizarDisplay();
+      atualizarBotoes();
+    }
+
+    function atualizarDisplay() {
+      for (let i = 0; i < valores.length; i++) {
+        const campo = document.getElementById("valor" + i);
+        if (isPoweredOn) {
+          campo.textContent = valores[i];
+          campo.classList.remove("desligado");
+        } else {
+          campo.textContent = "---";
+          campo.classList.add("desligado");
+        }
+      }
+      calcularResultado();
+    }
+
+    function atualizarBotoes() {
+      const botoes = [
+        'btnUp0', 'btnDown0', 
+        'btnUp1', 'btnDown1', 
+        'btnUp2', 'btnDown2',
+        'resetBtn', 'prepararBtn', 'emitirBtn'
+      ];
+      
+      botoes.forEach(id => {
+        document.getElementById(id).disabled = !isPoweredOn || isEmissaoAtiva;
+      });
+      
+      document.getElementById("emitirBtn").disabled = !(isPoweredOn && isPreparado) || isEmissaoAtiva;
+    }
+
+    function calcularResultado() {
+      const resultadoElem = document.getElementById("resultado");
+      if (!isPoweredOn) {
+        resultadoElem.textContent = "---";
+        return;
+      }
+      
+      const corrente = valores[1];
+      const tempo = valores[2];
+      const resultado = (corrente * tempo) / 1000;
+      
+      resultadoElem.textContent = resultado.toFixed(2) + " mAs";
+    }
+
+    function alterar(indice, delta) {
+      if (!isPoweredOn || isEmissaoAtiva) return;
+      
+      if (valoresFixos[indice]) {
+        const lista = valoresFixos[indice];
+        const atual = valores[indice];
+        let pos = lista.indexOf(atual);
+        
+        if (pos === -1) {
+          pos = lista.findIndex(v => v >= atual) || 0;
+          if (pos === -1) pos = lista.length - 1;
+          valores[indice] = lista[pos];
+        }
+
+        const novoPos = pos + delta;
+        if (novoPos >= 0 && novoPos < lista.length) {
+          valores[indice] = lista[novoPos];
+        }
+      } else {
+        const novoValor = valores[indice] + delta;
+        const limite = limites[indice];
+        if ((!limite) || (novoValor >= limite.min && novoValor <= limite.max)) {
+          valores[indice] = novoValor;
+        }
+      }
+      
+      atualizarDisplay();
+    }
+
+    function prepararEquipamento() {
+      if (!isPoweredOn || isEmissaoAtiva) return;
+      
+      isPreparado = true;
+      const prepararBtn = document.getElementById("prepararBtn");
+      prepararBtn.disabled = true;
+      prepararBtn.textContent = "PRONTO";
+      prepararBtn.classList.add("preparado");
+      
+      document.getElementById("emitirBtn").disabled = false;
+      iniciarContagemPreparacao();
+      playPreparacao();
+    }
+
+    function iniciarContagemPreparacao() {
+      tempoRestantePreparacao = 15;
+      const contadorPreparacao = document.getElementById("contadorPreparacao");
+      contadorPreparacao.textContent = `Tempo para disparar: ${tempoRestantePreparacao}s`;
+      
+      timeoutPreparacao = setInterval(() => {
+        tempoRestantePreparacao--;
+        contadorPreparacao.textContent = `Tempo para disparar: ${tempoRestantePreparacao}s`;
+        
+        if (tempoRestantePreparacao <= 0) {
+          resetarPreparacao();
+        }
+      }, 1000);
+    }
+
+    function resetarPreparacao() {
+      clearInterval(timeoutPreparacao);
+      isPreparado = false;
+      
+      const prepararBtn = document.getElementById("prepararBtn");
+      prepararBtn.textContent = "PREPARAR";
+      prepararBtn.classList.remove("preparado");
+      prepararBtn.disabled = !isPoweredOn;
+      
+      document.getElementById("emitirBtn").disabled = true;
+      document.getElementById("contadorPreparacao").textContent = "";
+      stopPreparacao();
+    }
+
+    function emitirRaiosX() {
+      if (!isPoweredOn || !isPreparado || isEmissaoAtiva) return;
+
+      isEmissaoAtiva = true;
+      stopPreparacao();
+      clearInterval(timeoutPreparacao);
+      
+      const tempoDisparo = valores[2];
+      tempoRestanteDisparo = tempoDisparo;
+      
+      // Atualiza UI
+      document.getElementById("emitirBtn").classList.add("pulsing");
+      document.getElementById("contador").textContent = "⚠️ RADIAÇÃO EMITIDA!";
+      document.getElementById("contadorPreparacao").textContent = "";
+      document.getElementById("contadorDisparo").textContent = `Tempo restante: ${tempoRestanteDisparo}ms`;
+      atualizarBotoes();
+      
+      // Toca o áudio de disparo
+      playDisparo();
+      
+      // Contagem regressiva
+      intervaloDisparo = setInterval(() => {
+        tempoRestanteDisparo -= 100;
+        document.getElementById("contadorDisparo").textContent = `Tempo restante: ${tempoRestanteDisparo}ms`;
+        
+        if (tempoRestanteDisparo <= 0) {
+          clearInterval(intervaloDisparo);
+          stopDisparo();
+          finalizarEmissao();
+        }
+      }, 100);
+    }
+
+    function finalizarEmissao() {
+      isEmissaoAtiva = false;
+      document.getElementById("emitirBtn").classList.remove("pulsing");
+      document.getElementById("contador").textContent = "✅ DISPARO COMPLETO";
+      document.getElementById("contadorDisparo").textContent = "";
+      
+      setTimeout(() => {
+        document.getElementById("contador").textContent = "";
+        resetarPreparacao();
+        atualizarBotoes();
+      }, 1000);
+    }
+
+    function resetValues() {
+      if (isEmissaoAtiva) return;
+      
+      valores = [60, 200, 100];
+      isPreparado = false;
+      
+      const prepararBtn = document.getElementById("prepararBtn");
+      prepararBtn.textContent = "PREPARAR";
+      prepararBtn.classList.remove("preparado");
+      prepararBtn.disabled = !isPoweredOn;
+      
+      document.getElementById("emitirBtn").disabled = true;
+      document.getElementById("contador").textContent = "";
+      document.getElementById("contadorPreparacao").textContent = "";
+      document.getElementById("contadorDisparo").textContent = "";
+      
+      if (timeoutPreparacao) {
+        clearInterval(timeoutPreparacao);
+        timeoutPreparacao = null;
+      }
+      
+      document.getElementById("emitirBtn").classList.remove("pulsing");
+      stopPreparacao();
+      stopDisparo();
+      
+      atualizarDisplay();
+    }
+
+    // Inicialização
+    document.addEventListener('DOMContentLoaded', () => {
+      inicializarAudios();
+      atualizarDisplay();
+      atualizarBotoes();
+      
+      // Fallback para desktop
+      setTimeout(() => {
+        if (!audioLiberado) {
+          audioLiberado = true;
+        }
+      }, 1000);
+    });
+  </script>
+</body>
+</html>
